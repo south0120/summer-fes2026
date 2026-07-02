@@ -1,7 +1,25 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import {
+  PAPER,
+  rand,
+  pick,
+  roundRect,
+  drawStar,
+  resolveMaruFont,
+  spawnConfetti,
+  spawnStars,
+  renderFloatTexts,
+  updateFloatTexts,
+  type Particle,
+  type FloatText,
+} from "@/components/game/canvas";
+import { playBlips, useGameAudio } from "@/components/game/audio";
+import OkanCorner, {
+  useOkanReaction,
+  type OkanMood,
+} from "@/components/game/OkanCorner";
 
 /* ============================================================
  * 射的ゲーム Canvas 本体
@@ -60,7 +78,6 @@ const PALETTE = [
 ];
 
 const LANES = [0.24, 0.44, 0.64]; // 棚のy位置（高さ比）
-const PAPER = "#FFFDF5";
 
 type Target = {
   kind: TargetKind;
@@ -78,32 +95,6 @@ type Target = {
   py: number;
 };
 
-type Particle = {
-  kind: "confetti" | "star" | "ring" | "puff" | "can";
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  rot: number;
-  vrot: number;
-  life: number;
-  maxLife: number;
-  size: number;
-  color: string;
-  color2?: string;
-};
-
-type FloatText = {
-  x: number;
-  y: number;
-  vy: number;
-  text: string;
-  color: string;
-  life: number;
-  maxLife: number;
-  size: number;
-};
-
 type World = {
   targets: Target[];
   particles: Particle[];
@@ -118,12 +109,6 @@ type World = {
   lastSec: number;
   ended: boolean;
 };
-
-/* ---------- 純粋ヘルパー ---------- */
-
-const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const pick = <T,>(arr: readonly T[]): T =>
-  arr[Math.floor(Math.random() * arr.length)];
 
 function makeTarget(lane: number, atEdge: boolean): Target {
   const kind = pick(KIND_POOL);
@@ -166,48 +151,6 @@ function createWorld(): World {
     lastSec: -1,
     ended: false,
   };
-}
-
-function rr(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-function drawStar(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  color: string,
-) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rad = i % 2 === 0 ? r : r * 0.45;
-    const px = cx + Math.cos(ang) * rad;
-    const py = cy + Math.sin(ang) * rad;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fill();
 }
 
 function drawBalloon(
@@ -265,13 +208,13 @@ function drawCanShape(
   const r = w * 0.14;
   if (withShadow) {
     ctx.fillStyle = "rgba(0,0,0,0.12)";
-    rr(ctx, -w / 2, -h / 2 + h * 0.06, w, h, r);
+    roundRect(ctx, -w / 2, -h / 2 + h * 0.06, w, h, r);
     ctx.fill();
   }
   ctx.fillStyle = main;
   ctx.strokeStyle = PAPER;
   ctx.lineWidth = Math.max(2, w * 0.07);
-  rr(ctx, -w / 2, -h / 2, w, h, r);
+  roundRect(ctx, -w / 2, -h / 2, w, h, r);
   ctx.fill();
   ctx.stroke();
   // フタの線
@@ -288,46 +231,6 @@ function drawCanShape(
 }
 
 /* ---------- エフェクト生成 ---------- */
-
-function spawnConfetti(world: World, x: number, y: number, main: string, deep: string) {
-  for (let i = 0; i < 12; i++) {
-    const ang = rand(0, Math.PI * 2);
-    const sp = rand(70, 190);
-    world.particles.push({
-      kind: "confetti",
-      x,
-      y,
-      vx: Math.cos(ang) * sp,
-      vy: Math.sin(ang) * sp - 60,
-      rot: rand(0, Math.PI * 2),
-      vrot: rand(-8, 8),
-      life: rand(0.5, 0.9),
-      maxLife: 0.9,
-      size: rand(4, 9),
-      color: i % 3 === 0 ? deep : main,
-    });
-  }
-}
-
-function spawnStars(world: World, x: number, y: number) {
-  for (let i = 0; i < 5; i++) {
-    const ang = rand(-Math.PI, 0);
-    const sp = rand(60, 150);
-    world.particles.push({
-      kind: "star",
-      x,
-      y,
-      vx: Math.cos(ang) * sp,
-      vy: Math.sin(ang) * sp,
-      rot: rand(0, Math.PI * 2),
-      vrot: rand(-6, 6),
-      life: rand(0.4, 0.7),
-      maxLife: 0.7,
-      size: rand(5, 9),
-      color: "#F2B705",
-    });
-  }
-}
 
 function spawnMissPuff(world: World, x: number, y: number) {
   world.particles.push({
@@ -377,58 +280,31 @@ function spawnFlyingCan(world: World, t: Target, w: number) {
   });
 }
 
-/* ---------- 効果音（WebAudio 合成） ---------- */
+/* ---------- 効果音 ---------- */
 
 type SoundKind = "hit" | "great" | "miss";
 
 function playSound(ac: AudioContext, kind: SoundKind) {
-  const t0 = ac.currentTime;
-  const master = ac.createGain();
-  master.gain.value = 0.14;
-  master.connect(ac.destination);
-
-  const blip = (
-    at: number,
-    from: number,
-    to: number,
-    dur: number,
-    type: OscillatorType,
-    vol: number,
-  ) => {
-    const osc = ac.createOscillator();
-    const g = ac.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, t0 + at);
-    osc.frequency.exponentialRampToValueAtTime(to, t0 + at + dur);
-    g.gain.setValueAtTime(vol, t0 + at);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + at + dur);
-    osc.connect(g).connect(master);
-    osc.start(t0 + at);
-    osc.stop(t0 + at + dur + 0.02);
-  };
-
   if (kind === "hit") {
-    blip(0, 660, 1320, 0.09, "triangle", 1);
+    playBlips(ac, [{ at: 0, from: 660, to: 1320, dur: 0.09, type: "triangle", vol: 1 }]);
   } else if (kind === "great") {
-    blip(0, 660, 1320, 0.08, "triangle", 1);
-    blip(0.07, 880, 1760, 0.1, "triangle", 0.9);
+    playBlips(ac, [
+      { at: 0, from: 660, to: 1320, dur: 0.08, type: "triangle", vol: 1 },
+      { at: 0.07, from: 880, to: 1760, dur: 0.1, type: "triangle", vol: 0.9 },
+    ]);
   } else {
     // ミス: 低い「ぽすっ」
-    blip(0, 260, 100, 0.14, "sine", 0.9);
+    playBlips(ac, [{ at: 0, from: 260, to: 100, dur: 0.14, type: "sine", vol: 0.9 }]);
   }
 }
 
 /* ---------- オカンのセリフ ---------- */
-
-type OkanMood = "happy" | "great" | "miss";
 
 const OKAN_LINES: Record<OkanMood, string[]> = {
   happy: ["ええやん！", "うまい！", "その調子や！"],
   great: ["ナイス！！", "天才ちゃう！？", "めっちゃすごい！"],
   miss: ["おしい〜！", "ドンマイ！", "つぎいこつぎ！"],
 };
-
-type OkanReaction = { mood: OkanMood; text: string; id: number };
 
 /* ============================================================
  * コンポーネント本体
@@ -446,12 +322,10 @@ export default function ShootingGameCanvas({
   const worldRef = useRef<World | null>(null);
   const sizeRef = useRef({ W: 0, H: 0 });
   const playingRef = useRef(playing);
-  const audioRef = useRef<AudioContext | null>(null);
   const fontRef = useRef("sans-serif");
-  const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reactionIdRef = useRef(0);
 
-  const [reaction, setReaction] = useState<OkanReaction | null>(null);
+  const { ensure: ensureAudio } = useGameAudio();
+  const { reaction, show: showOkan } = useOkanReaction(OKAN_LINES);
 
   // コールバックは ref 経由で最新を参照（rAF ループを作り直さない）
   const cbRef = useRef({ onScoreChange, onTimeChange, onEnd });
@@ -478,13 +352,7 @@ export default function ShootingGameCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // font-maru の実フォント名を canvas 用に解決
-    const probe = document.createElement("span");
-    probe.className = "font-maru";
-    probe.style.display = "none";
-    wrap.appendChild(probe);
-    fontRef.current = getComputedStyle(probe).fontFamily || "sans-serif";
-    probe.remove();
+    fontRef.current = resolveMaruFont(wrap);
 
     const world = createWorld();
     worldRef.current = world;
@@ -559,13 +427,7 @@ export default function ShootingGameCanvas({
         if (p.kind === "puff") p.size += 18 * dt;
       }
 
-      // 浮遊テキスト
-      for (let i = world.floats.length - 1; i >= 0; i--) {
-        const f = world.floats[i];
-        f.life -= dt;
-        f.y += f.vy * dt;
-        if (f.life <= 0) world.floats.splice(i, 1);
-      }
+      updateFloatTexts(world.floats, dt);
     };
 
     const render = () => {
@@ -641,20 +503,7 @@ export default function ShootingGameCanvas({
         ctx.restore();
       }
 
-      // 浮遊テキスト
-      for (const f of world.floats) {
-        const a = Math.max(0, f.life / f.maxLife);
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.font = `bold ${f.size}px ${fontRef.current}`;
-        ctx.textAlign = "center";
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = PAPER;
-        ctx.strokeText(f.text, f.x, f.y);
-        ctx.fillStyle = f.color;
-        ctx.fillText(f.text, f.x, f.y);
-        ctx.restore();
-      }
+      renderFloatTexts(ctx, world.floats, fontRef.current);
     };
 
     let raf = 0;
@@ -671,42 +520,10 @@ export default function ShootingGameCanvas({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
-      const ac = audioRef.current;
-      if (ac && ac.state !== "closed") {
-        ac.close().catch(() => {});
-      }
-      audioRef.current = null;
     };
   }, [duration]);
 
-  /* ----- 入力・リアクション ----- */
-
-  const showOkan = (mood: OkanMood) => {
-    reactionIdRef.current += 1;
-    setReaction({
-      mood,
-      text: pick(OKAN_LINES[mood]),
-      id: reactionIdRef.current,
-    });
-    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
-    reactionTimerRef.current = setTimeout(() => setReaction(null), 1500);
-  };
-
-  const ensureAudio = (): AudioContext | null => {
-    if (audioRef.current && audioRef.current.state !== "closed") {
-      return audioRef.current;
-    }
-    try {
-      const w = window as Window & { webkitAudioContext?: typeof AudioContext };
-      const Ctor = window.AudioContext ?? w.webkitAudioContext;
-      if (!Ctor) return null;
-      audioRef.current = new Ctor();
-    } catch {
-      return null;
-    }
-    return audioRef.current;
-  };
+  /* ----- 入力 ----- */
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const world = worldRef.current;
@@ -720,7 +537,6 @@ export default function ShootingGameCanvas({
 
     // ユーザー操作起点で AudioContext を用意（自動再生制約対策）
     const ac = ensureAudio();
-    if (ac && ac.state === "suspended") ac.resume().catch(() => {});
 
     world.shots += 1;
     const pad = Math.max(10, W * 0.02); // タップ用の当たり余白
@@ -761,9 +577,9 @@ export default function ShootingGameCanvas({
       });
       if (hit.kind === "canBig" || hit.kind === "canSmall") {
         spawnFlyingCan(world, hit, hit.size * W);
-        spawnStars(world, hit.px, hit.py);
+        spawnStars(world.particles, hit.px, hit.py);
       } else {
-        spawnConfetti(world, hit.px, hit.py, hit.main, hit.deep);
+        spawnConfetti(world.particles, hit.px, hit.py, hit.main, hit.deep);
       }
       world.floats.push({
         x: hit.px,
@@ -805,49 +621,7 @@ export default function ShootingGameCanvas({
         className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
         aria-label="射的ゲームのステージ"
       />
-
-      {/* オカンのリアクション（ステージ左下） */}
-      <div className="pointer-events-none absolute bottom-1.5 left-2 z-[5] flex items-end gap-1.5">
-        <div key={reaction?.id ?? 0} className={reaction ? `okan-${reaction.mood}` : ""}>
-          <Image
-            src="/mascot/okan-avatar.png"
-            alt="オカン"
-            width={52}
-            height={80}
-            className="drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]"
-            priority
-          />
-        </div>
-        {reaction && (
-          <div
-            key={`b-${reaction.id}`}
-            className="okan-bubble mb-8 rounded-paper border-2 border-fes-cream-deep bg-fes-paper px-2.5 py-1.5 font-maru text-xs font-bold text-fes-ink shadow-paper-sm"
-          >
-            {reaction.text}
-          </div>
-        )}
-      </div>
-
-      <style>{`
-        @keyframes okanBubbleIn {
-          0% { transform: scale(0.5); opacity: 0; }
-          60% { transform: scale(1.08); opacity: 1; }
-          100% { transform: scale(1); opacity: 1; }
-        }
-        .okan-bubble { animation: okanBubbleIn 0.22s ease-out both; transform-origin: left bottom; }
-        @keyframes okanHop {
-          0%, 100% { transform: translateY(0); }
-          40% { transform: translateY(-9px); }
-        }
-        .okan-happy { animation: okanHop 0.35s ease-out; }
-        .okan-great { animation: okanHop 0.35s ease-out 2; }
-        @keyframes okanShake {
-          0%, 100% { transform: rotate(0deg); }
-          25% { transform: rotate(-6deg); }
-          75% { transform: rotate(6deg); }
-        }
-        .okan-miss { animation: okanShake 0.3s ease-in-out; transform-origin: bottom center; }
-      `}</style>
+      <OkanCorner reaction={reaction} />
     </div>
   );
 }
