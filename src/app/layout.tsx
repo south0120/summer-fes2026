@@ -27,7 +27,7 @@ const notoSans = Noto_Sans_JP({
 export const metadata: Metadata = {
   title: "夏祭り 2026",
   description:
-    "紙工作の夏祭り会場へようこそ。射的・金魚すくい・わなげで遊ぼう！",
+    "紙工作の夏祭り会場へようこそ。射的・金魚すくい・わなげ・ヨーヨーつりで遊ぼう！",
 };
 
 export const viewport: Viewport = {
