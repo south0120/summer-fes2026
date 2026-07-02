@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --fes-cream: #fbf3dc;
+  --fes-ink: #3a2e2a;
+}
+
+body {
+  color: var(--fes-ink);
+  background-color: var(--fes-cream);
+  /* クリーム紙テクスチャ: 微細ドット + うっすら斜めストライプ（CSSのみ・軽量） */
+  background-image:
+    radial-gradient(rgba(58, 46, 42, 0.045) 1px, transparent 1px),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(242, 183, 5, 0.05) 0px,
+      rgba(242, 183, 5, 0.05) 14px,
+      transparent 14px,
+      transparent 28px
+    );
+  background-size:
+    22px 22px,
+    auto;
+  font-family: var(--font-noto-sans), sans-serif;
+}
+
+@layer utilities {
+  /* 切り絵ギザギザ縁（下端）。mask はelement全体を切るので、
+     影付きカードには直接使わず「内側の飾り帯」に使うこと */
+  .edge-zigzag-b {
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+      50% / 18px 100%;
+  }
+  /* 波（スカラップ）縁（下端）。提灯屋根・屋台テントの裾向け */
+  .edge-scallop-b {
+    mask: radial-gradient(circle 10px at 50% calc(100% - 10px), #000 97%, #0000)
+      50% / 20px 100%;
+  }
+  /* 屋台テントのストライプ帯 */
+  .stripe-awning-red {
+    background: repeating-linear-gradient(
+      90deg,
+      #e5372b 0 22px,
+      #fffdf5 22px 44px
+    );
+  }
+  .stripe-awning-blue {
+    background: repeating-linear-gradient(
+      90deg,
+      #2b6cb0 0 22px,
+      #fffdf5 22px 44px
+    );
+  }
+  .stripe-awning-green {
+    background: repeating-linear-gradient(
+      90deg,
+      #3fa34d 0 22px,
+      #fffdf5 22px 44px
+    );
+  }
+  .stripe-awning-yellow {
+    background: repeating-linear-gradient(
+      90deg,
+      #f2b705 0 22px,
+      #fffdf5 22px 44px
+    );
+  }
+  /* 紙カードをほんの少し傾けてクラフト感を出す */
+  .tilt-l {
+    transform: rotate(-1.5deg);
+  }
+  .tilt-r {
+    transform: rotate(1.5deg);
+  }
+}
