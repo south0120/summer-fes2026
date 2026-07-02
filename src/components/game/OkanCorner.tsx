@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { pick } from "./canvas";
 
 /* ============================================================
@@ -27,12 +27,13 @@ export function useOkanReaction(lines: Record<OkanMood, string[]>) {
     };
   }, []);
 
-  const show = (mood: OkanMood) => {
+  // rAFループ内からも呼べるよう参照安定にしておく
+  const show = useCallback((mood: OkanMood) => {
     idRef.current += 1;
     setReaction({ mood, text: pick(linesRef.current[mood]), id: idRef.current });
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setReaction(null), 1500);
-  };
+  }, []);
 
   return { reaction, show };
 }

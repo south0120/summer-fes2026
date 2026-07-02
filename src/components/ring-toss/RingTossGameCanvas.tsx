@@ -571,8 +571,7 @@ export default function RingTossGameCanvas({
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [throwsTotal]);
+  }, [throwsTotal, showOkan]);
 
   /* ----- 入力 ----- */
 
