@@ -22,6 +22,9 @@ const config: Config = {
           "cream-deep": "#F3E6C2",
           ink: "#3A2E2A",
           paper: "#FFFDF5",
+          // 夜空の紺（切り紙の台紙）
+          night: "#273069",
+          "night-deep": "#1C2450",
         },
       },
       boxShadow: {

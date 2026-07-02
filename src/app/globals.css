@@ -26,15 +26,15 @@ body {
     radial-gradient(1.5px 1.5px at 46% 12%, rgba(255, 255, 255, 0.5), transparent 60%),
     radial-gradient(1.5px 1.5px at 88% 16%, rgba(255, 255, 255, 0.55), transparent 60%),
     radial-gradient(1.5px 1.5px at 28% 4%, rgba(255, 255, 255, 0.45), transparent 60%),
-    /* 夕暮れ空のグラデーション */
+    /* 夜空のグラデーション（紺を主役に、地平だけ夕焼けの名残） */
     linear-gradient(
       180deg,
-      #1f2a63 0%,
-      #3a2d6e 26%,
-      #7a3a6b 48%,
-      #c65a4d 68%,
-      #ee9647 84%,
-      #f7c778 100%
+      #1c2450 0%,
+      #273069 34%,
+      #3a2d6e 58%,
+      #7a3a6b 78%,
+      #c65a4d 92%,
+      #ee9647 100%
     );
   background-attachment: fixed;
   background-repeat: no-repeat;
@@ -51,38 +51,41 @@ body {
       conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
       50% / 18px 100%;
   }
-  /* 波（スカラップ）縁（下端）。提灯屋根・屋台テントの裾向け */
+  /* 波（スカラップ）縁（下端）。提灯屋根・屋台テントの裾向け。
+     上部はそのまま残し、下端だけ半円の連なりにする（2層マスクを加算） */
   .edge-scallop-b {
-    mask: radial-gradient(circle 10px at 50% calc(100% - 10px), #000 97%, #0000)
-      50% / 20px 100%;
+    mask:
+      radial-gradient(circle 10px at 50% calc(100% - 10px), #000 97%, #0000)
+        50% 100% / 20px 20px repeat-x,
+      linear-gradient(#000, #000) 50% 0 / 100% calc(100% - 10px) no-repeat;
   }
   /* 屋台テントのストライプ帯 */
   .stripe-awning-red {
     background: repeating-linear-gradient(
       90deg,
-      #e5372b 0 22px,
-      #fffdf5 22px 44px
+      #e5372b 0 20px,
+      #fffdf5 20px 40px
     );
   }
   .stripe-awning-blue {
     background: repeating-linear-gradient(
       90deg,
-      #2b6cb0 0 22px,
-      #fffdf5 22px 44px
+      #2b6cb0 0 20px,
+      #fffdf5 20px 40px
     );
   }
   .stripe-awning-green {
     background: repeating-linear-gradient(
       90deg,
-      #3fa34d 0 22px,
-      #fffdf5 22px 44px
+      #3fa34d 0 20px,
+      #fffdf5 20px 40px
     );
   }
   .stripe-awning-yellow {
     background: repeating-linear-gradient(
       90deg,
-      #f2b705 0 22px,
-      #fffdf5 22px 44px
+      #f2b705 0 20px,
+      #fffdf5 20px 40px
     );
   }
   /* 紙カードをほんの少し傾けてクラフト感を出す */
@@ -91,5 +94,14 @@ body {
   }
   .tilt-r {
     transform: rotate(1.5deg);
+  }
+  /* ちぎり紙のフチ。ページ内で定義した SVG フィルタ #torn-edge を参照する。
+     テキストまで歪むので「背景レイヤーのdiv」にだけ付けること */
+  .filter-torn {
+    filter: url(#torn-edge);
+  }
+  /* 和紙のざらつき（feTurbulence ノイズを薄く重ねる） */
+  .texture-washi {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.23 0 0 0 0 0.18 0 0 0 0 0.16 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 }
