@@ -1,18 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
+import { useCallback, useState } from "react";
 import GameShell from "@/components/GameShell";
 import PaperCard from "@/components/PaperCard";
+import GoldfishGameCanvas, {
+  type GoldfishStats,
+} from "@/components/goldfish/GoldfishGameCanvas";
 
-/**
- * 金魚すくいページ（枠のみ）。
- * ゲームロジック実装時は、下のプレースホルダを <GoldfishGameCanvas /> に
- * 差し替え、score / ポイ残数 / ポイ耐久度を state 管理して scoreboard に渡す。
- */
+const DURATION = 60;
+const POI_COUNT = 3;
+
+/** リザルトのオカン総評 */
+function okanComment(score: number): string {
+  if (score >= 200) return "金魚すくい名人や！屋台のおっちゃん涙目やで！";
+  if (score >= 120) return "ようけすくったなぁ！水槽からっぽになるとこやったわ";
+  if (score >= 60) return "ええ感じや！デメキンねらうと一気に増えるで";
+  if (score > 0) return "そーっとすくうのがコツやで。もう一回いこ！";
+  return "ポイばっかり破れてもうた…オカンと特訓や！";
+}
+
 export default function GoldfishPage() {
-  const [phase, setPhase] = useState<"ready" | "playing">("ready");
-  const score = 0;
-  const poiLeft = 3;
+  const [phase, setPhase] = useState<"ready" | "playing" | "result">("ready");
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(DURATION);
+  const [poisLeft, setPoisLeft] = useState(POI_COUNT);
+  const [stats, setStats] = useState<GoldfishStats>({ caught: 0, scoops: 0 });
+  const [runId, setRunId] = useState(0);
+
+  const start = () => {
+    setScore(0);
+    setTimeLeft(DURATION);
+    setPoisLeft(POI_COUNT);
+    setStats({ caught: 0, scoops: 0 });
+    setRunId((n) => n + 1); // Canvas を作り直してリスタート
+    setPhase("playing");
+  };
+
+  const handleEnd = useCallback((finalScore: number, s: GoldfishStats) => {
+    setScore(finalScore);
+    setStats(s);
+    setPhase("result");
+  }, []);
 
   return (
     <GameShell
@@ -22,8 +51,12 @@ export default function GoldfishPage() {
       scoreboard={
         <>
           <span>スコア: {score}</span>
-          <span>ポイ: {"🥄".repeat(poiLeft)}</span>
-          <span>のこり: 60秒</span>
+          <span className={poisLeft <= 1 && phase === "playing" ? "text-fes-red" : ""}>
+            ポイ: {poisLeft > 0 ? "🥄".repeat(poisLeft) : "なし"}
+          </span>
+          <span className={timeLeft <= 5 && phase === "playing" ? "text-fes-red" : ""}>
+            のこり: {timeLeft}秒
+          </span>
         </>
       }
       overlay={
@@ -33,33 +66,66 @@ export default function GoldfishPage() {
               🐠 金魚すくい
             </h2>
             <p className="mt-3 font-maru text-sm font-bold leading-relaxed">
-              およぐ金魚をタイミングよくタップ！
+              ポイを動かして、金魚のいるところで
               <br />
-              ポイは3枚。やぶれたらおしまい。
+              タップしてすくおう！
               <br />
-              制限時間は60秒。
+              ポイは紙。すくうたびに破れていく…
+            </p>
+            <p className="mt-2 font-maru text-xs font-bold text-fes-ink/60">
+              🐠 赤10点 ・ 🟡 黄20点 ・ ⚫ デメキン50点
+              <br />
+              ポイ3枚 ／ 制限時間60秒
             </p>
             <button
               type="button"
-              onClick={() => setPhase("playing")}
+              onClick={start}
               className="mt-5 w-full rounded-full bg-fes-blue px-6 py-3 font-maru text-lg font-bold text-white shadow-paper transition-transform active:translate-y-0.5 active:shadow-paper-press"
             >
               はじめる！
             </button>
           </PaperCard>
+        ) : phase === "result" ? (
+          <PaperCard elevation="lg" className="w-full max-w-xs px-6 py-6 text-center">
+            <h2 className="font-hand text-2xl font-bold text-fes-blue">けっか発表！</h2>
+            <p className="mt-2 font-hand text-5xl font-bold text-fes-ink">
+              {score}
+              <span className="text-2xl">点</span>
+            </p>
+            <p className="mt-1 font-maru text-xs font-bold text-fes-ink/60">
+              すくった金魚 {stats.caught}匹（すくい {stats.scoops}回）
+            </p>
+            <div className="mt-3 flex items-center justify-center gap-2">
+              <Image
+                src="/mascot/okan-avatar.png"
+                alt="オカン"
+                width={44}
+                height={68}
+              />
+              <p className="rounded-paper border-2 border-fes-cream-deep bg-fes-cream px-3 py-2 text-left font-maru text-xs font-bold leading-relaxed">
+                {okanComment(score)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={start}
+              className="mt-4 w-full rounded-full bg-fes-blue px-6 py-3 font-maru text-lg font-bold text-white shadow-paper transition-transform active:translate-y-0.5 active:shadow-paper-press"
+            >
+              もう一回！
+            </button>
+          </PaperCard>
         ) : null
       }
     >
-      {/* TODO(game): ここを <GoldfishGameCanvas /> に差し替える（Canvasは absolute inset-0 で全面） */}
-      {/* TODO(game): ここにオカンのリアクション演出が入る（素材: /public/mascot/okan-sprite.webp。金魚ゲット/ポイ破れ時にステージ隅で反応させる想定） */}
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-fes-ink/50">
-        <span className="text-5xl" aria-hidden="true">
-          🐠🐟🐠
-        </span>
-        <p className="font-maru text-sm font-bold">
-          ここにCanvasゲーム（実装予定）
-        </p>
-      </div>
+      <GoldfishGameCanvas
+        key={runId}
+        playing={phase === "playing"}
+        duration={DURATION}
+        onScoreChange={setScore}
+        onTimeChange={setTimeLeft}
+        onPoiChange={setPoisLeft}
+        onEnd={handleEnd}
+      />
     </GameShell>
   );
 }
