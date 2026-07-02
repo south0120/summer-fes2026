@@ -9,20 +9,37 @@
 
 body {
   color: var(--fes-ink);
-  background-color: var(--fes-cream);
-  /* クリーム紙テクスチャ: 微細ドット + うっすら斜めストライプ（CSSのみ・軽量） */
+  background-color: #241b46;
+  /* 夏祭りの夕暮れ空: 藍→夕焼けの紫→朱→提灯色のオレンジ→地平の暖かい灯り。
+     + 上空にうっすら星、地平にお祭りの温かいグロー。CSSのみ・軽量。 */
   background-image:
-    radial-gradient(rgba(58, 46, 42, 0.045) 1px, transparent 1px),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(242, 183, 5, 0.05) 0px,
-      rgba(242, 183, 5, 0.05) 14px,
-      transparent 14px,
-      transparent 28px
+    /* 地平（下）から立ちのぼる屋台・提灯の暖かいグロー */
+    radial-gradient(
+      120% 55% at 50% 112%,
+      rgba(255, 186, 92, 0.55) 0%,
+      rgba(255, 143, 74, 0.28) 34%,
+      rgba(255, 143, 74, 0) 60%
+    ),
+    /* 星（小さな点をまばらに） */
+    radial-gradient(1.5px 1.5px at 12% 8%, rgba(255, 255, 255, 0.75), transparent 60%),
+    radial-gradient(1.5px 1.5px at 78% 6%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 46% 12%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 88% 16%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 28% 4%, rgba(255, 255, 255, 0.45), transparent 60%),
+    /* 夕暮れ空のグラデーション */
+    linear-gradient(
+      180deg,
+      #1f2a63 0%,
+      #3a2d6e 26%,
+      #7a3a6b 48%,
+      #c65a4d 68%,
+      #ee9647 84%,
+      #f7c778 100%
     );
-  background-size:
-    22px 22px,
-    auto;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
+  min-height: 100dvh;
   font-family: var(--font-noto-sans), sans-serif;
 }
 

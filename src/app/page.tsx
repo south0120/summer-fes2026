@@ -63,10 +63,10 @@ export default function Home() {
 
       {/* タイトル */}
       <header className="text-center">
-        <p className="font-maru text-sm font-bold tracking-widest text-fes-ink/70">
+        <p className="font-maru text-sm font-bold tracking-widest text-fes-cream/90 drop-shadow-[0_1px_2px_rgba(0,0,0,.4)]">
           かみのお祭りひろばへ ようこそ
         </p>
-        <h1 className="mt-1 font-hand text-5xl font-bold text-fes-red drop-shadow-[0_3px_0_rgba(0,0,0,.15)] sm:text-6xl">
+        <h1 className="mt-1 font-hand text-5xl font-bold text-fes-yellow drop-shadow-[0_0_16px_rgba(255,190,90,.75)] sm:text-6xl [text-shadow:0_3px_0_rgba(120,25,15,.55)]">
           夏祭り 2026
         </h1>
         <div className="mx-auto mt-3 h-3 w-40 rounded-full stripe-awning-yellow shadow-paper-sm" />
@@ -129,7 +129,7 @@ export default function Home() {
         ))}
       </div>
 
-      <footer className="font-maru text-xs text-fes-ink/60">
+      <footer className="font-maru text-xs text-fes-cream/70 drop-shadow-[0_1px_2px_rgba(0,0,0,.4)]">
         © 2026 夏祭りゲームひろば
       </footer>
     </main>
